@@ -56,7 +56,7 @@ export default function UpahPerangkaiClient() {
       let upahTotal = 0;
       for (const mu of it.order_item_materials || []) {
         if (mu.materials && mu.materials.name === UPAH_MATERIAL_NAME) {
-          upahTotal += Number(mu.qty_used) * Number(mu.materials.price);
+                   upahTotal += Number(mu.qty_used) * Number(mu.unit_price);
         }
       }
       byWorker[nama].totalBouquet += qty;
@@ -92,7 +92,7 @@ export default function UpahPerangkaiClient() {
       </div>
 
       <p className="text-xs text-gray-500 mb-3">
-        Dihitung dari pesanan berstatus "Selesai" pada bulan yang dipilih, memakai harga upah terkini dari Database Bahan ({formatRupiah(upahHargaTerkini)}/10 menit).
+               Dihitung dari pesanan berstatus "Selesai" pada bulan yang dipilih, memakai harga upah saat pesanan dibuat (tidak ikut berubah kalau harga di Database Bahan dinaikkan).
       </p>
 
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
