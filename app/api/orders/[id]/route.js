@@ -73,7 +73,7 @@ export async function PATCH(request, { params }) {
       // 1. Fetch old items and materials (1 query)
       const { data: oldItems } = await supabase
         .from('order_items')
-        .select('id, order_item_materials(material_id, qty_used)')
+                .select('id, order_item_materials(material_id, qty_used, unit_price)')
         .eq('order_id', params.id);
 
       // 2. Aggregate old stock restock amounts in memory
@@ -85,7 +85,20 @@ export async function PATCH(request, { params }) {
           }
         }
       }
-
+      // Harga lama per bahan, supaya pesanan lama tidak ikut harga baru
+      const oldPriceMap = {};
+      for (const oi of oldItems || []) {
+        for (const mu of oi.order_item_materials || []) {
+          if (
+            mu.material_id &&
+            mu.unit_price !== null &&
+            mu.unit_price !== undefined &&
+            oldPriceMap[mu.material_id] === undefined
+          ) {
+            oldPriceMap[mu.material_id] = Number(mu.unit_price);
+          }
+        }
+      }
       // Parallel restock (1 roundtrip)
       const restockPromises = Object.entries(restockMap).map(([matId, qty]) =>
         supabase.rpc('increment_stock', { p_material_id: matId, p_qty: qty })
@@ -116,7 +129,10 @@ export async function PATCH(request, { params }) {
         const matRows = [];
         for (const mu of it.materials_used) {
           const qtyUsed = Number(mu.qty_used) || 0;
-          const unitPrice = Number(mu.price) || 0;
+                   const unitPrice =
+            oldPriceMap[mu.material_id] !== undefined
+              ? oldPriceMap[mu.material_id]
+              : Number(mu.price) || 0;
           if (qtyUsed <= 0 || !mu.material_id) continue;
           const cost = qtyUsed * unitPrice;
           if (mu.name === UPAH_MATERIAL_NAME) {
